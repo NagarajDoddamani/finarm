@@ -14,12 +14,20 @@ export default function Landing() {
           </div>
           <span className="text-xl font-semibold">FinanceGuide</span>
         </div>
-        <button
-          onClick={() => navigate("/auth")}
-          className="px-6 py-2 rounded-full border border-gray-300 hover:bg-gray-50 transition-colors"
-        >
-          Sign In
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate("/login")}
+            className="px-5 py-2 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            Login
+          </button>
+          <button
+            onClick={() => navigate("/signup")}
+            className="px-5 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          >
+            Sign Up
+          </button>
+        </div>
       </header>
 
       {/* Hero Section */}
@@ -36,7 +44,7 @@ export default function Landing() {
             Get instant answers to your financial questions, track your progress, and make smarter money decisions with AI-powered insights.
           </p>
           <button
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/signup")}
             className="px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full font-medium text-lg hover:shadow-lg transition-all flex items-center gap-2 mx-auto"
           >
             Get Started Free
@@ -90,7 +98,7 @@ export default function Landing() {
             Join thousands of users making smarter financial decisions every day.
           </p>
           <button
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/signup")}
             className="px-8 py-4 bg-white text-blue-600 rounded-full font-medium text-lg hover:shadow-xl transition-all"
           >
             Start Your Journey

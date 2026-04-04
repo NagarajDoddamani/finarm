@@ -1,109 +1,132 @@
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Mail, Lock, User, TrendingUp } from "lucide-react";
+import { FcGoogle } from "react-icons/fc";
+import { api } from "../services/api";
+import { useGoogleAuth } from "../services/googleAuth"; // ✅ FIX
 
 export default function Signup() {
   const navigate = useNavigate();
 
-  const handleSignup = (e) => {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+  });
+
+  // ✅ NORMAL SIGNUP
+  const handleSignup = async (e) => {
     e.preventDefault();
 
-    // TODO: connect backend
-    navigate("/verify-email");
+    try {
+      const res = await api.post("/auth/register", formData);
+
+      localStorage.setItem("token", res.data.access_token);
+
+      navigate("/dashboard");
+
+    } catch (err) {
+      console.error(err);
+      alert("Signup failed");
+    }
   };
 
+  // ✅ GOOGLE AUTOFILL
+  const googleFill = useGoogleAuth({
+    mode: "fill",
+    setFormData,
+  });
+
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h2 style={styles.title}>Create Account</h2>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center p-4">
 
-        <form onSubmit={handleSignup} style={styles.form}>
-          <input placeholder="Name" style={styles.input} required />
-          <input placeholder="Email" type="email" style={styles.input} required />
-          <input placeholder="Password" type="password" style={styles.input} required />
-          <input placeholder="Confirm Password" type="password" style={styles.input} required />
+      <div className="w-full max-w-md">
 
-          <button type="submit" style={styles.primaryBtn}>
-            Sign Up
+        {/* Logo */}
+        <div className="flex items-center justify-center gap-2 mb-8">
+          <div className="size-12 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center">
+            <TrendingUp className="text-white size-6" />
+          </div>
+          <span className="text-2xl font-bold">FinArmor</span>
+        </div>
+
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-xl p-8">
+
+          <h2 className="text-2xl font-bold text-center mb-6">
+            Create Account
+          </h2>
+
+          <form onSubmit={handleSignup} className="space-y-4">
+
+            {/* Name */}
+            <div className="relative">
+              <User className="icon" />
+              <input
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                placeholder="Full Name"
+                className="input"
+                required
+              />
+            </div>
+
+            {/* Email */}
+            <div className="relative">
+              <Mail className="icon" />
+              <input
+                value={formData.email}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
+                placeholder="Email"
+                className="input"
+                required
+              />
+            </div>
+
+            {/* Password */}
+            <div className="relative">
+              <Lock className="icon" />
+              <input
+                type="password"
+                value={formData.password}
+                onChange={(e) =>
+                  setFormData({ ...formData, password: e.target.value })
+                }
+                placeholder="Password"
+                className="input"
+                required
+              />
+            </div>
+
+            <button className="btn">
+              Create Account
+            </button>
+
+          </form>
+
+          {/* Divider */}
+          <div className="divider">OR</div>
+
+          {/* ✅ FIXED BUTTON */}
+          <button onClick={() => googleFill()} className="googleBtn">
+            <FcGoogle size={20} />
+            Continue with Google
           </button>
-        </form>
 
-        <div style={styles.divider}>OR</div>
+          {/* Footer */}
+          <p className="footer">
+            Already have an account?{" "}
+            <span onClick={() => navigate("/login")}>
+              Login
+            </span>
+          </p>
 
-        <button style={styles.googleBtn}>
-          Continue with Google
-        </button>
-
-        <p style={styles.footerText}>
-          Already have an account?{" "}
-          <span style={styles.link} onClick={() => navigate("/login")}>
-            Login
-          </span>
-        </p>
+        </div>
       </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    height: "100vh",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "#0F172A",
-  },
-  card: {
-    background: "#1E293B",
-    padding: "30px",
-    borderRadius: "12px",
-    width: "350px",
-    color: "white",
-    boxShadow: "0 0 20px rgba(0,0,0,0.3)",
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: "20px",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
-  },
-  input: {
-    padding: "10px",
-    borderRadius: "8px",
-    border: "1px solid #334155",
-    background: "#0F172A",
-    color: "white",
-  },
-  primaryBtn: {
-    padding: "12px",
-    background: "#22C55E",
-    border: "none",
-    borderRadius: "8px",
-    cursor: "pointer",
-    color: "white",
-    fontWeight: "bold",
-  },
-  divider: {
-    textAlign: "center",
-    margin: "15px 0",
-    color: "#94A3B8",
-  },
-  googleBtn: {
-    padding: "12px",
-    borderRadius: "8px",
-    border: "1px solid #22C55E",
-    background: "transparent",
-    color: "#22C55E",
-    cursor: "pointer",
-  },
-  footerText: {
-    marginTop: "15px",
-    textAlign: "center",
-    fontSize: "14px",
-  },
-  link: {
-    color: "#22C55E",
-    cursor: "pointer",
-  },
-};
