@@ -102,7 +102,7 @@ export default function Signup() {
               />
             </div>
 
-            <button className="btn">
+            <button type="submit" className="btn">
               Create Account
             </button>
 

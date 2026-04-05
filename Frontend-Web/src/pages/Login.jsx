@@ -86,8 +86,8 @@ export default function Login() {
               />
             </div>
 
-            <button className="btn">
-              Sign In
+            <button type="submit" className="btn">
+              login In
             </button>
 
           </form>
