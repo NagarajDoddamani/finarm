@@ -8,6 +8,7 @@ import VerifyPhone from "./pages/VerifyPhone";
 import CompleteProfile from "./pages/CompleteProfile";
 import Dashboard from "./pages/Dashboard";
 import PersonalDetails from "./pages/PersonalDetails";
+import Query from "./pages/Query";
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
         <Route path="/verify-phone" element={<VerifyPhone />} />
         <Route path="/complete-profile" element={<CompleteProfile />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/query" element={<Query />} />
         <Route path="*" element={<Navigate to="/" replace />} />
         <Route path="/personal-details" element={<PersonalDetails />} />
       </Routes>
