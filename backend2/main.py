@@ -405,7 +405,18 @@ Use the user data below to make the decision:
 - EMI: {format_currency(emi)}
 - User amount to allocate: {format_currency(user_amount)}
 
-If the question mentions a specific amount, prioritize that amount for the split.
+Backend-calculated recommendation from the retrieved profile:
+{build_fallback_response(
+    income,
+    expenses,
+    savings,
+    debt,
+    emi,
+    user_amount,
+    user_query,
+)}
+
+Use these numbers exactly. Do not recalculate or change the split.
 If Debt and EMI are both 0, keep Debt / EMI at ₹0 and do not invent a debt burden.
 
 User Question:
@@ -603,6 +614,7 @@ def build_fallback_response(
         f"- Debt / EMI: {format_currency(debt_alloc)}",
         f"- Savings: {format_currency(savings_alloc)}",
         f"- Investment: {format_currency(investment)}",
+        f"- Total: {format_currency(user_amount)}",
         "",
         "⚖️ Risk Level",
         f"- {risk}",
