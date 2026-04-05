@@ -1,296 +1,205 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import * as pdfjsLib from "pdfjs-dist";
+import { ArrowLeft, Plus, Trash2, PiggyBank } from "lucide-react";
 import { api } from "../services/api";
-import { TrendingUp } from "lucide-react";
 
-import worker from "pdfjs-dist/build/pdf.worker?url";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = worker;
+const EMPTY_ITEM = () => ({ name: "", amount: "", type: "fixed" });
 
 export default function CompleteProfile() {
   const navigate = useNavigate();
 
-  const [step, setStep] = useState(2); // jump directly to financial
-  const [loading, setLoading] = useState(false);
-
-  const [file, setFile] = useState(null);
-  const [processing, setProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [isAutoFilled, setIsAutoFilled] = useState(false);
-
-  const createEmpty = () => ({ name: "", amount: "", type: "fixed" });
-
-  const [income, setIncome] = useState([createEmpty()]);
-  const [expenses, setExpenses] = useState([createEmpty()]);
-  const [savings, setSavings] = useState([createEmpty()]);
+  const [income,      setIncome]      = useState([EMPTY_ITEM()]);
+  const [expenses,    setExpenses]    = useState([EMPTY_ITEM()]);
+  const [savings,     setSavings]     = useState([EMPTY_ITEM()]);
   const [liabilities, setLiabilities] = useState([]);
+  const [saving,      setSaving]      = useState(false);
+  const [error,       setError]       = useState("");
 
-  // ================= DYNAMIC =================
+  const addItem    = (setter) => setter((prev) => [...prev, EMPTY_ITEM()]);
+  const removeItem = (setter, idx) => setter((prev) => prev.filter((_, i) => i !== idx));
+  const updateItem = (setter, idx, field, val) =>
+    setter((prev) => prev.map((item, i) => i === idx ? { ...item, [field]: val } : item));
 
-  const addField = (setter, data) => {
-    setter([...data, createEmpty()]);
-  };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
 
-  const updateField = (i, field, value, data, setter) => {
-    const updated = [...data];
-    updated[i][field] = value;
-    setter(updated);
-  };
-
-  // ================= VALIDATION =================
-
-  const validate = () => {
-    if (isAutoFilled) return true;
-
-    if (!income.length) return alert("Add at least 1 income");
-    if (!expenses.length) return alert("Add at least 1 expense");
-    if (!savings.length) return alert("Add at least 1 saving");
-
-    return true;
-  };
-
-  // ================= PDF HANDLER =================
-
-  const handleFileUpload = async (e) => {
-    const selectedFile = e.target.files[0];
-    if (!selectedFile) return;
-
-    setFile(selectedFile);
-    setProcessing(true);
-    setProgress(10);
-
-    try {
-      const reader = new FileReader();
-
-      const text = await new Promise((resolve) => {
-        reader.onload = async function () {
-          setProgress(30);
-
-          const typedArray = new Uint8Array(this.result);
-          const pdf = await pdfjsLib.getDocument(typedArray).promise;
-
-          let fullText = "";
-
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const content = await page.getTextContent();
-
-            content.items.forEach((item) => {
-              fullText += item.str + " ";
-            });
-
-            setProgress(30 + (i / pdf.numPages) * 50);
-          }
-
-          resolve(fullText);
-        };
-
-        reader.readAsArrayBuffer(selectedFile);
-      });
-
-      setProgress(90);
-
-      console.log("PDF TEXT:", text);
-
-      let extractedIncome = [];
-      let extractedExpenses = [];
-
-      if (text.toLowerCase().includes("salary")) {
-        extractedIncome.push({
-          name: "Salary (PDF)",
-          amount: 50000,
-          type: "fixed",
-        });
+    // Validate all items have name + amount
+    const allItems = [...income, ...expenses, ...savings, ...liabilities];
+    for (const item of allItems) {
+      if (!item.name.trim() || !item.amount) {
+        setError("Please fill in all item names and amounts.");
+        return;
       }
-
-      if (text.toLowerCase().includes("debit")) {
-        extractedExpenses.push({
-          name: "Expense (PDF)",
-          amount: 20000,
-          type: "variable",
-        });
-      }
-
-      if (extractedIncome.length) setIncome(extractedIncome);
-      if (extractedExpenses.length) setExpenses(extractedExpenses);
-
-      setIsAutoFilled(true);
-      setProgress(100);
-
-      setTimeout(() => {
-        setProcessing(false);
-      }, 500);
-
-    } catch (err) {
-      console.error("PDF ERROR:", err);
-      alert("Failed to process PDF");
-      setProcessing(false);
     }
-  };
 
-  // ================= SUBMIT =================
-
-  const handleSubmit = async () => {
-    if (!validate()) return;
-
-    setLoading(true);
-
+    setSaving(true);
     try {
-      const clean = (arr) =>
-        arr
-          .filter((i) => i.name && i.amount)
-          .map((i) => ({
-            name: i.name,
-            amount: Number(i.amount),
-            type: i.type,
-          }));
-
       const payload = {
-        income: clean(income),
-        expenses: clean(expenses),
-        savings: clean(savings),
-        liabilities: clean(liabilities),
+        income:      income.map((i) => ({ ...i, amount: parseFloat(i.amount) })),
+        expenses:    expenses.map((i) => ({ ...i, amount: parseFloat(i.amount) })),
+        savings:     savings.map((i) => ({ ...i, amount: parseFloat(i.amount) })),
+        liabilities: liabilities.map((i) => ({ ...i, amount: parseFloat(i.amount) })),
       };
-
-      console.log("FINAL PAYLOAD:", payload);
-
       await api.post("/finance/submit", payload);
-
       navigate("/dashboard");
-
     } catch (err) {
-      console.error("Submit Error:", err);
-
-      if (err.response?.status === 401) {
-        alert("Session expired");
-        navigate("/login");
-      } else {
-        alert(err.response?.data?.detail || "Failed to save data");
-      }
-
+      setError(err?.response?.data?.detail || "Failed to save financial data.");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  // ================= UI =================
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center p-4">
-
-      {/* PROCESSING OVERLAY */}
-      {processing && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-xl w-[300px] text-center">
-            <h3 className="font-semibold mb-2">Processing PDF...</h3>
-
-            <div className="w-full bg-gray-200 h-2 rounded">
-              <div
-                className="bg-blue-600 h-2 rounded transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-
-            <p className="text-sm mt-2">{Math.round(progress)}%</p>
-          </div>
-        </div>
-      )}
-
-      <div className="w-full max-w-3xl">
-
-        {/* LOGO */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="size-12 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center">
-            <TrendingUp className="text-white size-6" />
-          </div>
-          <span className="text-2xl font-bold">FinArmor</span>
-        </div>
-
-        {/* CARD */}
-        <div className="bg-white rounded-3xl shadow-xl p-8">
-
-          <h2 className="text-2xl font-bold text-center mb-2">
-            Upload or Enter Financial Data
-          </h2>
-
-          <p className="text-gray-500 text-center mb-6">
-            Upload your bank statement OR enter manually
-          </p>
-
-          {/* FILE */}
-          <div className="mb-6">
-            <label className="text-sm text-gray-500">
-              Upload Bank Statement
-            </label>
-
-            <input
-              type="file"
-              accept="application/pdf"
-              onChange={handleFileUpload}
-              className="mt-2"
-            />
-
-            {isAutoFilled && (
-              <p className="text-green-600 text-sm mt-2">
-                ✔ Data extracted. Please verify below.
-              </p>
-            )}
-          </div>
-
-          {/* SECTIONS */}
-          <Section title="Income" data={income} setData={setIncome} addField={addField} updateField={updateField} />
-          <Section title="Expenses" data={expenses} setData={setExpenses} addField={addField} updateField={updateField} />
-          <Section title="Savings" data={savings} setData={setSavings} addField={addField} updateField={updateField} />
-          <Section title="Liabilities" data={liabilities} setData={setLiabilities} addField={addField} updateField={updateField} />
-
-          <button onClick={handleSubmit} className="btn mt-6 w-full">
-            {loading ? "Saving..." : "Finish"}
-          </button>
-
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ================= COMPONENTS =================
-
-function Section({ title, data, setData, addField, updateField }) {
-  return (
-    <div className="mb-4">
-      <div className="flex justify-between mb-2">
-        <h3 className="font-semibold">{title}</h3>
-        <button onClick={() => addField(setData, data)} className="text-blue-600 text-sm">
-          + Add
+  const ItemList = ({ title, items, setter, color }) => (
+    <div className="mb-6">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className={`font-bold brand text-gray-800`}>{title}</h3>
+        <button
+          type="button"
+          onClick={() => addItem(setter)}
+          className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-semibold"
+        >
+          <Plus className="size-3.5" /> Add
         </button>
       </div>
 
-      {data.map((item, i) => (
-        <div key={i} className="grid grid-cols-3 gap-2 mb-2">
-          <input
-            placeholder="Name"
-            value={item.name}
-            onChange={(e) => updateField(i, "name", e.target.value, data, setData)}
-            className="input"
-          />
-          <input
-            type="number"
-            placeholder="Amount"
-            value={item.amount}
-            onChange={(e) => updateField(i, "amount", e.target.value, data, setData)}
-            className="input"
-          />
-          <select
-            value={item.type}
-            onChange={(e) => updateField(i, "type", e.target.value, data, setData)}
-            className="input"
-          >
-            <option value="fixed">Fixed</option>
-            <option value="variable">Variable</option>
-          </select>
+      <div className="space-y-2">
+        {items.map((item, idx) => (
+          <div key={idx} className="flex gap-2 items-center">
+            <input
+              value={item.name}
+              onChange={(e) => updateItem(setter, idx, "name", e.target.value)}
+              placeholder="Name (e.g. Salary)"
+              className="input-plain flex-1 text-sm"
+              required
+            />
+            <input
+              type="number"
+              value={item.amount}
+              onChange={(e) => updateItem(setter, idx, "amount", e.target.value)}
+              placeholder="₹ Amount"
+              className="input-plain w-32 text-sm"
+              min="0"
+              required
+            />
+            <select
+              value={item.type}
+              onChange={(e) => updateItem(setter, idx, "type", e.target.value)}
+              className="input-plain w-28 text-sm"
+            >
+              <option value="fixed">Fixed</option>
+              <option value="variable">Variable</option>
+            </select>
+            {items.length > 1 && (
+              <button
+                type="button"
+                onClick={() => removeItem(setter, idx)}
+                className="size-9 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+
+      <header className="bg-white border-b border-gray-100 px-4 py-4 flex items-center gap-3">
+        <button
+          onClick={() => navigate("/dashboard")}
+          className="size-9 flex items-center justify-center rounded-xl hover:bg-gray-100 transition-all"
+        >
+          <ArrowLeft className="size-5 text-gray-500" />
+        </button>
+        <div>
+          <p className="font-bold brand text-gray-800">Financial Profile</p>
+          <p className="text-xs text-gray-400">Add your monthly income & expenses</p>
         </div>
-      ))}
+      </header>
+
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="max-w-2xl mx-auto">
+
+          <div className="flex items-center gap-3 mb-6">
+            <div className="size-12 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
+              <PiggyBank className="size-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold brand text-gray-800">Complete Your Profile</h1>
+              <p className="text-sm text-gray-400">This helps AI give you personalized advice</p>
+            </div>
+          </div>
+
+          {error && (
+            <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+
+            <ItemList title="💰 Income Sources"   items={income}      setter={setIncome}      color="text-emerald-700" />
+            <div className="border-t border-gray-100 my-4" />
+            <ItemList title="💸 Expenses"         items={expenses}    setter={setExpenses}    color="text-red-700" />
+            <div className="border-t border-gray-100 my-4" />
+            <ItemList title="🏦 Savings / Goals"  items={savings}     setter={setSavings}     color="text-blue-700" />
+            <div className="border-t border-gray-100 my-4" />
+
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-bold brand text-gray-800">📋 Liabilities (optional)</h3>
+                <button
+                  type="button"
+                  onClick={() => addItem(setLiabilities)}
+                  className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-semibold"
+                >
+                  <Plus className="size-3.5" /> Add
+                </button>
+              </div>
+              {liabilities.length === 0 ? (
+                <p className="text-sm text-gray-400 italic">No liabilities — great!</p>
+              ) : (
+                <div className="space-y-2">
+                  {liabilities.map((item, idx) => (
+                    <div key={idx} className="flex gap-2 items-center">
+                      <input
+                        value={item.name}
+                        onChange={(e) => updateItem(setLiabilities, idx, "name", e.target.value)}
+                        placeholder="Name (e.g. Car Loan)"
+                        className="input-plain flex-1 text-sm"
+                      />
+                      <input
+                        type="number"
+                        value={item.amount}
+                        onChange={(e) => updateItem(setLiabilities, idx, "amount", e.target.value)}
+                        placeholder="₹ Amount"
+                        className="input-plain w-32 text-sm"
+                        min="0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeItem(setLiabilities, idx)}
+                        className="size-9 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* ✅ type="submit" */}
+            <button type="submit" className="btn" disabled={saving}>
+              {saving ? "Saving..." : "Save Financial Profile"}
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }

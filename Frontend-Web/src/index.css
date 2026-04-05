@@ -2,10 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
 
+* {
+  font-family: 'DM Sans', sans-serif;
+}
+
+h1, h2, h3, .brand {
+  font-family: 'Syne', sans-serif;
+}
 
 .input {
-  @apply w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl bg-white text-black placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500;
+  @apply w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl bg-white text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all;
+}
+
+.input-plain {
+  @apply w-full px-4 py-3 border border-gray-200 rounded-xl bg-white text-gray-900 placeholder:text-gray-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all;
 }
 
 .icon {
@@ -13,17 +25,59 @@
 }
 
 .btn {
-  @apply w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl;
+  @apply w-full py-3 bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-xl font-semibold tracking-wide hover:opacity-90 transition-all active:scale-[0.98];
+}
+
+.btn-outline {
+  @apply w-full py-3 border-2 border-blue-600 text-blue-600 rounded-xl font-semibold hover:bg-blue-50 transition-all;
 }
 
 .googleBtn {
-  @apply w-full flex items-center justify-center gap-2 border py-3 rounded-xl hover:bg-gray-50;
+  @apply w-full flex items-center justify-center gap-3 border border-gray-200 py-3 rounded-xl hover:bg-gray-50 transition-all font-medium text-gray-700;
 }
 
 .divider {
-  @apply text-center text-gray-400 my-5;
+  @apply flex items-center gap-3 text-gray-400 text-sm my-5;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  @apply flex-1 h-px bg-gray-200;
 }
 
 .footer {
-  @apply text-center text-sm text-gray-500 mt-5 cursor-pointer;
+  @apply text-center text-sm text-gray-500 mt-5;
 }
+
+.footer span {
+  @apply text-blue-600 font-semibold cursor-pointer hover:underline;
+}
+
+/* Card glass effect */
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+
+/* Chat bubble animation */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.msg-in { animation: fadeUp 0.25s ease; }
+
+/* Pulse dot */
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.4); opacity: 0.5; }
+}
+.dot1 { animation: pulse-dot 1s ease infinite 0s; }
+.dot2 { animation: pulse-dot 1s ease infinite 0.15s; }
+.dot3 { animation: pulse-dot 1s ease infinite 0.3s; }

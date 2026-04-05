@@ -1,29 +1,42 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 
-import Landing from "./pages/Landing";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup.jsx";
-import VerifyEmail from "./pages/VerifyEmail";
-import VerifyPhone from "./pages/VerifyPhone";
-import CompleteProfile from "./pages/CompleteProfile";
-import Dashboard from "./pages/Dashboard";
+import Landing         from "./pages/Landing";
+import Login           from "./pages/Login";
+import Signup          from "./pages/Signup";
+import Dashboard       from "./pages/Dashboard";
 import PersonalDetails from "./pages/PersonalDetails";
-import Query from "./pages/Query";
+import Query           from "./pages/Query";
+import CompleteProfile from "./pages/CompleteProfile";
+
+// ✅ Protect routes — redirect to /login if no token
+function PrivateRoute({ children }) {
+  const token = localStorage.getItem("token");
+  return token ? children : <Navigate to="/login" replace />;
+}
+
+// ✅ Redirect logged-in users away from auth pages
+function PublicRoute({ children }) {
+  const token = localStorage.getItem("token");
+  return token ? <Navigate to="/dashboard" replace /> : children;
+}
 
 function App() {
   return (
     <Router>
       <Routes>
+        {/* Public */}
         <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="/verify-phone" element={<VerifyPhone />} />
-        <Route path="/complete-profile" element={<CompleteProfile />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/query" element={<Query />} />
+        <Route path="/login"  element={<PublicRoute><Login /></PublicRoute>} />
+        <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+
+        {/* Protected */}
+        <Route path="/dashboard"        element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/personal-details" element={<PrivateRoute><PersonalDetails /></PrivateRoute>} />
+        <Route path="/query"            element={<PrivateRoute><Query /></PrivateRoute>} />
+        <Route path="/complete-profile" element={<PrivateRoute><CompleteProfile /></PrivateRoute>} />
+
+        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
-        <Route path="/personal-details" element={<PersonalDetails />} />
       </Routes>
     </Router>
   );

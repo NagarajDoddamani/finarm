@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import "./index.css"; // ✅ THIS IS REQUIRED
+import "./index.css";
 
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
